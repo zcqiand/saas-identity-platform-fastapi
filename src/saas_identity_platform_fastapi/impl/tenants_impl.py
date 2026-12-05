@@ -2,7 +2,7 @@
 
 语义锚点（对照 springboot AdminTenantsController.java）：
 - 平台域 dev 简化：只要求有效 JWT（不挂 TenantGuard，springboot anyRequest().authenticated 参照）
-- list 无排序；page 0-based 默认 0/20；读路径 status 恒 active（springboot 参照实现即此语义）
+- list 无排序；page 0-based 默认 0/20；读侧两态：status==1→active，其余→suspended（2026-12-05 人裁）
 - create 返回 200（生成契约无 201）；status 写 1；tenantKey 撞 unique → 400 constraint violation
 - PATCH 部分更新（null 字段跳过）；ACTIVE → 1 / 其他 → 0
 - DELETE 幂等：不存在也 204（级联靠 DB FK；组合根把 200 null 收口 204）
@@ -28,12 +28,13 @@ from saas_identity_platform_fastapi.models.update_tenant_request import UpdateTe
 
 
 def _tenant_dto(row: Tenant) -> TenantDto:
-    # 读路径 status 恒 active（springboot 参照实现 96 行起即此语义：DTO 只认枚举不分档）
+    # 两态正典读侧：1=active，其余（0 及历史 2/3）→suspended（2026-12-05 人裁，
+    # 全家族 tenant status 两态收敛；写侧保持 ACTIVE→1 / 其他→0）
     return TenantDto(
         id=row.id,
         tenantKey=row.tenant_key,
         name=row.name,
-        status=TenantStatus("active"),
+        status=TenantStatus("active" if row.status == 1 else "suspended"),
         createdAt=as_utc(row.created_at),
         updatedAt=as_utc(row.updated_at),
     )

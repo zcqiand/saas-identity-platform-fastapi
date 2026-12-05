@@ -1,5 +1,10 @@
 # 更新日志
 
+## [Unreleased]
+
+- fix(tenant): 读侧两态转正——`_tenant_dto` 从恒 `active` 改为 `row.status==1→active，其余（0 及历史 2/3）→suspended`（2026-12-05 人裁，全家族 tenant status 两态收敛批：1=active / 0=suspended）。写侧不动（ACTIVE→1 / 其他→0 早已 1/0）；模块头与测试内「springboot 参照：读路径恒 active」quirk 注记清除。红先证据 2026-12-05T19:52（新测试 `test_admin_get_tenant_status_two_state_readback` 直插 status=0/2 两行读回断言，现状恒 active 红）。全门 L0-L5 exit 0（81 passed）。
+  - 兄弟仓同步清单（tenant status 两态收敛，同批回放）：nextjs（两路由读写两侧 1/0）、aspnetcore（StatusEnumMaps 读写两侧）、django（serializers + view）、rails（读侧 quirk 转正）、laravel（读侧 quirk 转正）、springboot（读侧 quirk 转正）、shared（seed-db 灌库映射 tenant 专用两态 + ADR）
+
 格式照 `v<MAJOR>.<MINOR>.<PATCH>-<YYYYMMDD>`（tag 即放行：全量回归绿后打 tag）。
 
 历史版本（tag 底账，明细见 git log）：

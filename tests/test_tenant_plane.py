@@ -8,6 +8,7 @@ DELETE 不对称——租户/订阅幂等 204、成员先 resolve 404；成员�
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -57,7 +58,7 @@ def test_admin_tenants_list_paginated(client: TestClient) -> None:
     assert keys == {"t1", "t2"}
     one = body["items"][0]
     assert set(one) == {"id", "tenantKey", "name", "status", "createdAt", "updatedAt"}
-    assert one["status"] == "active"  # springboot 参照：读路径恒 active（96 行语义）
+    assert one["status"] == "active"  # 两态读侧：种子行 status=1 → active
     # 分页裁剪：pageSize=1 只吐一行，total 仍是过滤后全量
     paged = client.get("/api/v1/admin/tenants", headers=headers, params={"page": 0, "pageSize": 1})
     assert paged.status_code == 200, paged.text
@@ -99,6 +100,48 @@ def test_admin_get_tenant_and_unknown_404(client: TestClient) -> None:
     missing = client.get(f"/api/v1/admin/tenants/{uuid.uuid4()}", headers=headers)
     assert missing.status_code == 404, missing.text
     assert missing.json()["code"] == "NOT_FOUND"
+
+
+@pytest.mark.fn("M00.F01.I03")
+def test_admin_get_tenant_status_two_state_readback(client: TestClient) -> None:
+    """两态正典读侧：row.status==1→active，其余（0 及历史 2/3）→suspended。
+
+    2026-12-05 人裁（tenant status 两态收敛批）：1=active / 0=suspended 全家族统一。
+    行构造承载（直插测试库，不依赖重浇）：status=0 与历史 status=2 两行都必须读回
+    suspended——旧「读侧恒 active」quirk 在此红。
+    """
+    headers = _bearer(client)
+    sid0 = uuid.uuid4()
+    sid2 = uuid.uuid4()
+    with _db(client) as session:
+        session.add_all(
+            [
+                Tenant(
+                    id=sid0,
+                    tenant_key="suspended-t",
+                    name="停用租户",
+                    status=0,
+                    created_at=datetime.now(UTC),
+                    updated_at=datetime.now(UTC),
+                ),
+                Tenant(
+                    id=sid2,
+                    tenant_key="legacy-t",
+                    name="历史值行",
+                    status=2,
+                    created_at=datetime.now(UTC),
+                    updated_at=datetime.now(UTC),
+                ),
+            ]
+        )
+        session.commit()
+    active = client.get(f"/api/v1/admin/tenants/{T1}", headers=headers)
+    assert active.status_code == 200, active.text
+    assert active.json()["status"] == "active"  # status=1 → active
+    for sid in (sid0, sid2):
+        resp = client.get(f"/api/v1/admin/tenants/{sid}", headers=headers)
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["status"] == "suspended"  # 其余 → suspended
 
 
 @pytest.mark.fn("M00.F01.I04")
