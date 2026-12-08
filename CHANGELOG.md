@@ -1,6 +1,28 @@
 # 更新日志
 
 ## [Unreleased]
+
+- refactor(contract 回放 2026-12-08 人裁①③批)：**invitations 退役 + oauth authorize
+  scope 必填**，shared 0aa9bf7（Phase A）回放本仓。
+  ①shared op `POST /tenants/{tenantId}/members/invitations`（M00.F02.I06）移除
+  （nextjs 缺失 405 阻塞 flutter，人裁按退役处理）——生成区重跑 `gen-shared.sh`：
+  TenantMembersApi/Base 删 invite 方法、TenantMember/TenantMemberView/
+  TenantMembersInviteTenantUserRequest 三 DTO 删；手写 `impl/members_impl.py` 删
+  `tenant_members_invite_tenant_user` 与 `_user_dto`/`_member_dto` 旧嵌套视图 helper
+  （I42 嵌套 view 唯一消费面随退）；`tests/test_tenant_plane.py` M00.F02.I06 用例
+  整体删除（退役注记在案）。
+  ②shared `AuthorizeCodeRequest.scope` optional→required（`@minLength(1)`）——
+  生成面 pydantic `Annotated[str, Field(min_length=1, strict=True)]` 免费获得，
+  缺/空 scope 422（验证层拒绝先于鉴权）；`tests/test_auth_foundation.py` `_authorize`
+  helper 补 `scope: 'lab.read lab.write'`（人裁③语义下缺 scope 请求 422，非新红）。
+  随批诚实守卫两件（欠账另批在册）：password 契约 optional（REQ-2026-038）后
+  members create 路径 None→400（本仓「重建即复用」M00.F02.I02 尚未实装）；生成区
+  admin_users_api 三件（M01.F05.I01 listSysUsers）untracked 随批入库（此前 gen 产物
+  从未消费提交）。
+  兄弟仓同步清单（同批回放）：shared（主批）/ nextjs（零改动）/ aspnetcore /
+  springboot / rails / laravel / kotlin / contract-test / flutter（codegen + 邀请 UI
+  移除）；go / django 探明零改动。
+
 - chore(cors): SAAS_CORS_ALLOWED_ORIGINS 白名单补 saas-angular prod origin（2026-12-07，
   angular 进切换器七栈注册表前置件，lab-nextjs 30cdb3d / lab-rules 3cf4a3e 同款形状）。
   saas-angular SPA prod 浏览器可切换直连本后端（切换器 knownBackendsFor prod 域名表）。

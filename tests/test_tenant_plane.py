@@ -378,43 +378,8 @@ def test_member_delete_breaks_membership_keeps_user(client: TestClient) -> None:
 
 
 # ---------------------------------------------------------------- M00.F02.I06 邀请成员
-
-
-@pytest.mark.fn("M00.F02.I06")
-def test_invite_creates_invited_user_active_member_nested_view(client: TestClient) -> None:
-    headers = _bearer(client)
-    resp = client.post(
-        f"/api/v1/tenants/{T1}/members/invitations",
-        headers=headers,
-        json={"email": "newbie@example.com"},
-    )
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    # 嵌套视图 {member, user, roles}；roles 恒 []
-    assert body["roles"] == []
-    assert body["user"]["username"] == "newbie@example.com"
-    assert body["user"]["status"] == "invited"  # user 行 invited（无凭据不可登录）
-    assert body["member"]["status"] == "active"  # member 立即生效（I42 裁决）
-    assert body["member"]["memberName"] == "newbie@example.com"
-    assert body["member"]["tenantId"] == T1
-    with _db(client) as session:
-        user = session.get(SysUser, uuid.UUID(body["user"]["id"]))
-        assert user is not None
-        assert user.password == ""  # 无凭据
-        assert user.status == 2
-    # email trim 后空 → 400
-    blank = client.post(
-        f"/api/v1/tenants/{T1}/members/invitations", headers=headers, json={"email": "   "}
-    )
-    assert blank.status_code == 400, blank.text
-    assert blank.json()["code"] == "BAD_REQUEST"
-    # 已占邮箱 → 400（unique 撞，constraint violation 口径）
-    dup = client.post(
-        f"/api/v1/tenants/{T1}/members/invitations",
-        headers=headers,
-        json={"email": "alice@example.com"},
-    )
-    assert dup.status_code == 400, dup.text
+# M00.F02.I06 describe 已随 shared op 退役整块删除（2026-12-08 人裁①：
+# invitations 端点移除、树 I06/I07 废弃；nested view 测试面随端点退）。
 
 
 # ---------------------------------------------------------------- M00.F02.I08 状态切换

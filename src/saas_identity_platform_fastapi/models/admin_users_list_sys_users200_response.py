@@ -20,20 +20,23 @@ import json
 
 
 
-from pydantic import BaseModel, ConfigDict, StrictStr
-from typing import Any, ClassVar, Dict, List, Optional
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from typing import Any, ClassVar, Dict, List
+from saas_identity_platform_fastapi.models.sys_user import SysUser
 try:
     from typing import Self
 except ImportError:
     from typing_extensions import Self
 
-class TenantMembersInviteTenantUserRequest(BaseModel):
+class AdminUsersListSysUsers200Response(BaseModel):
     """
-    TenantMembersInviteTenantUserRequest
+    AdminUsersListSysUsers200Response
     """ # noqa: E501
-    email: Optional[StrictStr] = None
-    mobile: Optional[StrictStr] = None
-    __properties: ClassVar[List[str]] = ["email", "mobile"]
+    items: List[SysUser]
+    page: StrictInt = Field(description="页码，0 基（Spring Data Pageable）：首页 page=0。", json_schema_extra={"examples": [0]})
+    page_size: StrictInt = Field(description="每页条数。", alias="pageSize", json_schema_extra={"examples": [20]})
+    total: StrictInt = Field(json_schema_extra={"examples": [0]})
+    __properties: ClassVar[List[str]] = ["items", "page", "pageSize", "total"]
 
     model_config = {
         "populate_by_name": True,
@@ -53,7 +56,7 @@ class TenantMembersInviteTenantUserRequest(BaseModel):
 
     @classmethod
     def from_json(cls, json_str: str) -> Self:
-        """Create an instance of TenantMembersInviteTenantUserRequest from a JSON string"""
+        """Create an instance of AdminUsersListSysUsers200Response from a JSON string"""
         return cls.from_dict(json.loads(json_str))
 
     def to_dict(self) -> Dict[str, Any]:
@@ -72,11 +75,18 @@ class TenantMembersInviteTenantUserRequest(BaseModel):
             },
             exclude_none=True,
         )
+        # override the default output from pydantic by calling `to_dict()` of each item in items (list)
+        _items = []
+        if self.items:
+            for _item in self.items:
+                if _item:
+                    _items.append(_item.to_dict())
+            _dict['items'] = _items
         return _dict
 
     @classmethod
     def from_dict(cls, obj: Dict) -> Self:
-        """Create an instance of TenantMembersInviteTenantUserRequest from a dict"""
+        """Create an instance of AdminUsersListSysUsers200Response from a dict"""
         if obj is None:
             return None
 
@@ -84,8 +94,10 @@ class TenantMembersInviteTenantUserRequest(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "email": obj.get("email"),
-            "mobile": obj.get("mobile")
+            "items": [SysUser.from_dict(_item) for _item in obj.get("items")] if obj.get("items") is not None else None,
+            "page": obj.get("page"),
+            "pageSize": obj.get("pageSize"),
+            "total": obj.get("total")
         })
         return _obj
 

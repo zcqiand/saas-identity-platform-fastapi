@@ -9,9 +9,7 @@ from saas_identity_platform_fastapi.models.error_response import ErrorResponse
 from saas_identity_platform_fastapi.models.set_tenant_member_roles_request import SetTenantMemberRolesRequest
 from saas_identity_platform_fastapi.models.tenant_member_status import TenantMemberStatus
 from saas_identity_platform_fastapi.models.tenant_member_user_view import TenantMemberUserView
-from saas_identity_platform_fastapi.models.tenant_member_view import TenantMemberView
 from saas_identity_platform_fastapi.models.tenant_members_change_tenant_user_status_request import TenantMembersChangeTenantUserStatusRequest
-from saas_identity_platform_fastapi.models.tenant_members_invite_tenant_user_request import TenantMembersInviteTenantUserRequest
 from saas_identity_platform_fastapi.models.tenant_members_list_tenant_users200_response import TenantMembersListTenantUsers200Response
 from saas_identity_platform_fastapi.models.update_sys_user_request import UpdateSysUserRequest
 
@@ -38,14 +36,6 @@ class BaseTenantMembersApi:
         tenantId: StrictStr,
         create_sys_user_request: CreateSysUserRequest,
     ) -> TenantMemberUserView:
-        ...
-
-
-    async def tenant_members_invite_tenant_user(
-        self,
-        tenantId: StrictStr,
-        tenant_members_invite_tenant_user_request: TenantMembersInviteTenantUserRequest,
-    ) -> TenantMemberView:
         ...
 
 

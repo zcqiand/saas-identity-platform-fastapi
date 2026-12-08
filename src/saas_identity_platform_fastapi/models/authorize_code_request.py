@@ -21,7 +21,7 @@ import json
 
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
-from typing import Any, ClassVar, Dict, List, Optional
+from typing import Any, ClassVar, Dict, List
 from typing_extensions import Annotated
 try:
     from typing import Self
@@ -35,7 +35,7 @@ class AuthorizeCodeRequest(BaseModel):
     client_id: StrictStr = Field(alias="clientId")
     redirect_uri: Annotated[str, Field(min_length=1, strict=True, max_length=500)] = Field(alias="redirectUri")
     response_type: StrictStr = Field(alias="responseType")
-    scope: Optional[StrictStr] = None
+    scope: Annotated[str, Field(min_length=1, strict=True)]
     state: StrictStr
     __properties: ClassVar[List[str]] = ["clientId", "redirectUri", "responseType", "scope", "state"]
 

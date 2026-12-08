@@ -30,9 +30,7 @@ from saas_identity_platform_fastapi.models.error_response import ErrorResponse
 from saas_identity_platform_fastapi.models.set_tenant_member_roles_request import SetTenantMemberRolesRequest
 from saas_identity_platform_fastapi.models.tenant_member_status import TenantMemberStatus
 from saas_identity_platform_fastapi.models.tenant_member_user_view import TenantMemberUserView
-from saas_identity_platform_fastapi.models.tenant_member_view import TenantMemberView
 from saas_identity_platform_fastapi.models.tenant_members_change_tenant_user_status_request import TenantMembersChangeTenantUserStatusRequest
-from saas_identity_platform_fastapi.models.tenant_members_invite_tenant_user_request import TenantMembersInviteTenantUserRequest
 from saas_identity_platform_fastapi.models.tenant_members_list_tenant_users200_response import TenantMembersListTenantUsers200Response
 from saas_identity_platform_fastapi.models.update_sys_user_request import UpdateSysUserRequest
 
@@ -81,24 +79,6 @@ async def tenant_members_create_tenant_user(
     if not BaseTenantMembersApi.subclasses:
         raise HTTPException(status_code=500, detail="Not implemented")
     return await BaseTenantMembersApi.subclasses[0]().tenant_members_create_tenant_user(tenantId, create_sys_user_request)
-
-
-@router.post(
-    "/api/v1/tenants/{tenantId}/members/invitations",
-    responses={
-        200: {"model": TenantMemberView, "description": "The request has succeeded."},
-        "default": {"model": ErrorResponse, "description": "An unexpected error response."},
-    },
-    tags=["tenant-members"],
-    response_model_by_alias=True,
-)
-async def tenant_members_invite_tenant_user(
-    tenantId: StrictStr = Path(..., description=""),
-    tenant_members_invite_tenant_user_request: TenantMembersInviteTenantUserRequest = Body(None, description=""),
-) -> TenantMemberView:
-    if not BaseTenantMembersApi.subclasses:
-        raise HTTPException(status_code=500, detail="Not implemented")
-    return await BaseTenantMembersApi.subclasses[0]().tenant_members_invite_tenant_user(tenantId, tenant_members_invite_tenant_user_request)
 
 
 @router.get(

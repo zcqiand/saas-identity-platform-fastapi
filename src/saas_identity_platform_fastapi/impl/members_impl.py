@@ -34,7 +34,6 @@ from saas_identity_platform_fastapi.impl.assemble import (
     member_status_from_db,
     member_status_to_db,
     role_ids_of,
-    user_status_from_db,
 )
 from saas_identity_platform_fastapi.impl.context import get_context
 from saas_identity_platform_fastapi.impl.crud import commit_or_bad_request, page_window
@@ -49,48 +48,15 @@ from saas_identity_platform_fastapi.models.create_sys_user_request import Create
 from saas_identity_platform_fastapi.models.set_tenant_member_roles_request import (
     SetTenantMemberRolesRequest,
 )
-from saas_identity_platform_fastapi.models.sys_user import SysUser as SysUserDto
-from saas_identity_platform_fastapi.models.tenant_member import TenantMember as TenantMemberDto
 from saas_identity_platform_fastapi.models.tenant_member_status import TenantMemberStatus
 from saas_identity_platform_fastapi.models.tenant_member_user_view import TenantMemberUserView
-from saas_identity_platform_fastapi.models.tenant_member_view import TenantMemberView
 from saas_identity_platform_fastapi.models.tenant_members_change_tenant_user_status_request import (
     TenantMembersChangeTenantUserStatusRequest,
-)
-from saas_identity_platform_fastapi.models.tenant_members_invite_tenant_user_request import (
-    TenantMembersInviteTenantUserRequest,
 )
 from saas_identity_platform_fastapi.models.tenant_members_list_tenant_users200_response import (
     TenantMembersListTenantUsers200Response,
 )
 from saas_identity_platform_fastapi.models.update_sys_user_request import UpdateSysUserRequest
-
-
-def _user_dto(user: SysUser) -> SysUserDto:
-    return SysUserDto(
-        id=user.id,
-        username=user.username,
-        email=user.email,
-        mobile=user.mobile,
-        status=user_status_from_db(user.status),
-        failedAttempts=user.failed_attempts,
-        lockedUntil=as_utc(user.locked_until) if user.locked_until is not None else None,
-        createdAt=as_utc(user.created_at),
-        updatedAt=as_utc(user.updated_at),
-    )
-
-
-def _member_dto(member: TenantMember) -> TenantMemberDto:
-    return TenantMemberDto(
-        id=member.id,
-        tenantId=member.tenant_id,
-        userId=member.user_id,
-        memberName=member.member_name,
-        isOwner=member.is_owner,
-        status=member_status_from_db(member.status),
-        createdAt=as_utc(member.created_at),
-        updatedAt=as_utc(member.updated_at),
-    )
 
 
 def _flat_view(session: Session, member: TenantMember, user: SysUser) -> TenantMemberUserView:
@@ -210,6 +176,10 @@ class TenantMembersApiImpl(BaseTenantMembersApi):
         # username 由契约 min_length=1 挡；email 可空 → 家族校验缺 email → 400（springboot 参照）
         if req.email is None or req.email == "":
             raise BadRequestError("username and email are required")
+        # password 契约改 optional（REQ-2026-038 重建即复用）；本仓 重建即复用 语义
+        # （M00.F02.I02，springboot 批16/18）尚未实装（欠账另批）——新建路径无密即 400
+        if req.password is None:
+            raise BadRequestError("password required for new-user create")
         session = ctx.session
         user, member = _new_user_and_member(
             tenant_id,
@@ -224,32 +194,6 @@ class TenantMembersApiImpl(BaseTenantMembersApi):
         session.add(member)
         commit_or_bad_request(session, "member create")
         return _flat_view(session, member, user)
-
-    async def tenant_members_invite_tenant_user(
-        self,
-        tenantId: str,  # noqa: N803
-        tenant_members_invite_tenant_user_request: TenantMembersInviteTenantUserRequest,
-    ) -> TenantMemberView:
-        ctx = get_context()
-        tenant_id = verify_path_tenant(ctx, tenantId)
-        req = tenant_members_invite_tenant_user_request
-        email = (req.email or "").strip()
-        if email == "":
-            raise BadRequestError("email is required")
-        session = ctx.session
-        user, member = _new_user_and_member(
-            tenant_id,
-            username=email,  # user.username = email（springboot 参照）
-            password="",  # 邀请未设密；登录 plain: 前缀分支必然失配 → 401
-            email=email,
-            mobile=req.mobile,
-            user_status=2,  # invited
-            member_status=1,  # active 立即生效（邀请即建号，家族 ADR）
-        )
-        session.add(user)
-        session.add(member)
-        commit_or_bad_request(session, "member invite")
-        return TenantMemberView(member=_member_dto(member), user=_user_dto(user), roles=[])
 
     async def tenant_members_get_tenant_user(
         self,

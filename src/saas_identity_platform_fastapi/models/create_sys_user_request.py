@@ -33,7 +33,7 @@ class CreateSysUserRequest(BaseModel):
     CreateSysUserRequest
     """ # noqa: E501
     username: Annotated[str, Field(min_length=1, strict=True, max_length=64)]
-    password: Annotated[str, Field(min_length=8, strict=True, max_length=256)]
+    password: Optional[Annotated[str, Field(min_length=8, strict=True, max_length=256)]] = None
     email: Optional[StrictStr] = None
     mobile: Optional[StrictStr] = None
     __properties: ClassVar[List[str]] = ["username", "password", "email", "mobile"]

@@ -46,6 +46,8 @@ def _authorize(
             "clientId": CLIENT_ID,
             "redirectUri": redirect_uri,
             "responseType": "code",
+            # scope 契约必填（2026-12-08 人裁③，pydantic min_length=1 → 缺失 422）
+            "scope": "lab.read lab.write",
             "state": "st-123",
         },
     )
