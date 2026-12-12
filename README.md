@@ -1,47 +1,47 @@
-# SaaS 多租户多应用身份平台
+# SaaS Multi-Tenant Multi-Application Identity Platform
 
-简体中文 | [繁體中文](README.zh-TW.md) | [English](README.en.md) | [日本語](README.ja.md)
+English | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-SaaS 多租户多应用身份平台（`saas-identity-platform-fastapi`）——一句话系统定位（待补）。
+SaaS multi-tenant multi-application identity platform (`saas-identity-platform-fastapi`) — one-line system positioning (TBD).
 
-本仓为《（书稿信息待补）》案例（待补）的可运行配套工程，是书稿代码块的 **source of truth**。
+This repo is the runnable companion project for the case in "(book info TBD)" (TBD), and is the **source of truth** for the book's code blocks.
 
-## 快速开始
+## Quick Start
 
 ```bash
-# 前置：python 3.11+，仓内 .venv 就绪（L4 用 .venv\Scripts\python.exe）
-.venv/Scripts/pip install -e ".[dev]"                # 安装依赖（pyproject 主依赖 + dev 组）
-ruff format --check src tests                        # L1 格式
-ruff check src tests                                 # L2 静态
-mypy --strict src                                    # L3 类型（strict）
-.venv/Scripts/python.exe -m pytest -q --tb=short     # L4 测试
-PYTHONPATH=src uvicorn saas_identity_platform_fastapi.app:app --port 5107   # 本地起服务（入口 src/saas_identity_platform_fastapi/app.py）
+# Prereq: python 3.11+, in-repo .venv ready (L4 uses .venv\Scripts\python.exe)
+.venv/Scripts/pip install -e ".[dev]"                # Install dependencies (pyproject main deps + dev group)
+ruff format --check src tests                        # L1 format
+ruff check src tests                                 # L2 static
+mypy --strict src                                    # L3 types (strict)
+.venv/Scripts/python.exe -m pytest -q --tb=short     # L4 tests
+PYTHONPATH=src uvicorn saas_identity_platform_fastapi.app:app --port 5107   # Start server locally (entry src/saas_identity_platform_fastapi/app.py)
 ```
 
-## 功能特性
+## Features
 
-按特性分点描述核心功能（见 `docs/functions/function-tree.md`）。
+Core features described point by point (see `docs/functions/function-tree.md`).
 
-## 技术栈
+## Tech Stack
 
-| 技术 | 版本 |
+| Tech | Version |
 | :--- | :--- |
-| Python | 3.11（pyproject target） |
+| Python | 3.11 (pyproject target) |
 | FastAPI | ≥0.115 + uvicorn + SQLAlchemy 2 + psycopg2 |
-| ruff / mypy | suite 钉版全局工具链（gate.py RUFF_PINNED_VERSION，项目 venv 禁装遮蔽版） |
+| ruff / mypy | suite pinned global toolchain (gate.py RUFF_PINNED_VERSION; do not install shadowing versions into the project venv) |
 
-> 依赖版本与 `version-lock.json` 的 `version_lock` 一致，不引入 lock 外的库。
+> Dependency versions match `version_lock` in `version-lock.json`; do not introduce libraries outside the lock.
 
-## 配套书籍及章节映射
+## Companion Book & Chapter Mapping
 
-| 章 | 主题 | 对应源文件 |
+| Chapter | Topic | Source files |
 | :--- | :--- | :--- |
-| （待补） | | |
+| (TBD) | | |
 
-## 快速链接
+## Quick Links
 
-- [CLAUDE.md](CLAUDE.md) — 开发约定与编码规范
-- [系统架构.md](docs/ARCHITECTURE.md) — 结构 / 边界 / 数据流 / 决策
-- [功能规格.md](docs/functions/function-tree.md) — 功能名称、描述与验收标准
-- [未来开发计划](PLAN.md) — 待办与迭代方向
-- [更新日志](CHANGELOG.md) — 版本变更记录
+- [CLAUDE.md](CLAUDE.md) — development conventions and coding standards
+- [Architecture](docs/ARCHITECTURE.md) — structure / boundaries / data flow / decisions
+- [Function spec](docs/functions/function-tree.md) — feature names, descriptions and acceptance criteria
+- [Future plans](PLAN.md) — backlog and iteration direction
+- [Changelog](CHANGELOG.md) — version change history
