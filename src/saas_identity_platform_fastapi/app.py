@@ -13,6 +13,7 @@ from collections.abc import Awaitable, Callable
 from typing import Union, get_args, get_origin
 
 from fastapi import APIRouter, FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
@@ -184,8 +185,12 @@ def create_app(config: AppConfig, engine: Engine | None = None) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def _handle_validation(
-        _request: Request[State], exc: RequestValidationError
+        request: Request[State], exc: RequestValidationError
     ) -> JSONResponse:
+        # 2026-12-08 人裁③钉（CT oauth 缺/空 scope 断言 422）：/oauth/authorize 缺/空
+        # scope 走 fastapi pydantic 语义原生 422，不并入家族 400 口径。
+        if request.url.path == "/api/v1/oauth/authorize":
+            return await request_validation_exception_handler(request, exc)
         # 契约必填/类型不符：fastapi 校验层默认 422 {detail:[…]}，但家族契约面统一
         # springboot @Valid 口径 400 BAD_REQUEST {code,message}（CT live 比对 5.82 收严，
         # REQ-2026-006 批5 实测 4 处红全此根因）。message 取首违字段「field: msg」。

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- fix(api): oauth authorize 缺/空 scope 422 对齐人裁③钉（2026-12-08）。人裁③批回放时
+  生成面 pydantic `min_length=1` 已就位，但手写组合根 `app.py` 全局
+  `RequestValidationError` handler 把校验错误统一折成家族 400 BAD_REQUEST 口径，
+  /oauth/authorize 缺/空 scope 实得 400 非 422——2026-12-15 CT baseline 盘点
+  STRUCT-RED 单条即此。修法：handler 对 `/api/v1/oauth/authorize` 路径豁免，
+  委托 fastapi 原生 `request_validation_exception_handler`（pydantic 语义 422，
+  `{detail:[…]}` 形状），其余端点家族 400 口径不变。红灯证据 2026-12-15T19:36
+  （CT tests/oauth.test.ts「缺/空 scope」fastapi 期望 422 实得 400，单文件复跑在案）；
+  修后双靶 CT 全量复跑 214/214 绿。改面仅 `src/saas_identity_platform_fastapi/app.py`
+  一处（+import +4 行豁免）。
+
 - refactor(contract 回放 2026-12-08 人裁①③批)：**invitations 退役 + oauth authorize
   scope 必填**，shared 0aa9bf7（Phase A）回放本仓。
   ①shared op `POST /tenants/{tenantId}/members/invitations`（M00.F02.I06）移除
