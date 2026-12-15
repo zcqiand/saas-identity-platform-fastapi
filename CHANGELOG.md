@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- ci(contract-baseline): 双闸之二接线——本仓 vs nextjs 基准 CT 比对 job（2026-12-15
+  人裁，REQ-2026-046；job 形状照 saas-identity-platform-laravel ci.yml
+  contract-baseline job 正典镜像，run 49529641800 绿基座）。真 nextjs :5101 +
+  本仓 :5107 双起服，CT 全量 `CONTRACT_TARGETS=nextjs,fastapi`（nextjs oracle，
+  c34afec 缺基准 fail-fast）；ephemeral service PG saas_p2_test + shared
+  migrate/seed；uvicorn 直跑（Dockerfile CMD 同款，Linux runner 无 Windows
+  proactor 坑不加 SelectorEventLoop guard）；`deploy.needs` 扩为
+  `[test, contract-baseline]`。
+
 - fix(api): oauth authorize 缺/空 scope 422 对齐人裁③钉（2026-12-08）。人裁③批回放时
   生成面 pydantic `min_length=1` 已就位，但手写组合根 `app.py` 全局
   `RequestValidationError` handler 把校验错误统一折成家族 400 BAD_REQUEST 口径，

@@ -49,12 +49,123 @@ jobs:
           SAAS_CORS_ALLOWED_ORIGINS: http://localhost:5101,http://localhost:5102,http://localhost:5103,http://localhost:5108
         run: python -c "from saas_identity_platform_fastapi.app import app; assert len(app.routes) > 0; print('ROUTES:', len(app.routes))"
 
+  # 双闸之二：contract-baseline——本仓 vs nextjs 基准一致性比对（2026-12-15 人裁，
+  # REQ-2026-046；job 形状照 saas-identity-platform-laravel ci.yml contract-baseline
+  # job 正典镜像）。真 nextjs :5101 + 本仓 :5107 双起服，CT 全量
+  # `CONTRACT_TARGETS=nextjs,fastapi`，nextjs 为比对 oracle（c34afec 按名选择+缺基准 fail-fast）。
+  # DB=ephemeral service PG saas_p2_test（凭据随容器销毁，非真实 secret），
+  # shared migrate-db.mjs 自带 uuid-ossp preamble；seed TRUNCATE 全量重播幂等。
+  # Linux runner 无 Windows proactor 坑，uvicorn 直起不加 SelectorEventLoop guard。
+  contract-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: saas_p2_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # 真化基座用 DB（shared migrate + seed + nextjs + 本仓同一连接串，job 级注入全局生效）
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saas_p2_test
+      # JWT 四件套（ADR-0019 fail-fast）：CI 域自洽值，nextjs 签发 + 本仓验签同 key，
+      # 非部署 secret（laravel ci.yml 同款注释正典）
+      JWT_SIGNING_KEY: ci-saas-jwt-secret-phase2-0123456789abcdef
+      JWT_ISSUER: saas-identity-platform
+      JWT_AUDIENCE: saas-identity-platform-clients
+      JWT_TTL_SECONDS: "3600"
+      # sys_user 探针行清场 DSN（CT globalSetup live 档 fail-fast，缺键即红 run 47981878145）
+      CONTRACT_CLEANUP_PG_URL: postgresql://postgres:postgres@localhost:5432/saas_p2_test
+      # CORS 白名单（nextjs 读它；CT ci.yml env 块镜像）
+      SAAS_CORS_ALLOWED_ORIGINS: http://localhost:5101,http://localhost:5102,http://localhost:5103
+      # fnReporter trace map 开关（CT ci.yml env 块镜像）
+      TRACE_MAP: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmmirror.com/
+      # sibling clone（一律 --depth 1，x-access-token 形式照正典）
+      - name: Checkout siblings (shared / nextjs / contract-test)
+        run: |
+          set -e
+          for repo in saas-identity-platform-shared saas-identity-platform-nextjs saas-identity-platform-contract-test; do
+            git clone --depth 1 https://x-access-token:${GITHUB_TOKEN}@github.com/zcqiand/$repo.git ../$repo
+          done
+      - name: Install nextjs sibling dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: ../saas-identity-platform-nextjs
+      - name: Install contract-test sibling dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: ../saas-identity-platform-contract-test
+      # migrate-db.mjs 走 drizzle-kit（devDependencies）——不能 --omit=dev，全量装
+      - name: Install shared sibling dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: ../saas-identity-platform-shared
+      # drizzle.config.ts 强制读 PG_* 五件套（即便 DATABASE_URL 已设）——显式注入
+      - name: Migrate DB
+        run: node scripts/migrate-db.mjs
+        working-directory: ../saas-identity-platform-shared
+        env:
+          PG_HOST: localhost
+          PG_PORT: "5432"
+          PG_USER: postgres
+          PG_PASSWORD: postgres
+          PG_DATABASE: saas_p2_test
+      - name: Seed DB
+        run: node scripts/seed-db.mjs
+        working-directory: ../saas-identity-platform-shared
+      # 真 nextjs :5101（比对基准 oracle），失败倒日志 fail-fast
+      - name: Start nextjs :5101
+        working-directory: ../saas-identity-platform-nextjs
+        run: |
+          nohup npm run dev > /tmp/nextjs-dev.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5101/api/health | grep -q '"status":"ok"'; then
+              echo "nextjs :5101 healthy"; exit 0
+            fi
+            sleep 2
+          done
+          echo "nextjs :5101 探活超时"; tail -50 /tmp/nextjs-dev.log; exit 1
+      # 本仓起服（Dockerfile CMD 同款命令：uvicorn 直跑生成包，pip install -e . 后
+      # 无需 PYTHONPATH；/health 匿名 200 纯探针无 body，-sf 即探活）
+      - name: Install backend dependencies (pyproject 钉版)
+        run: pip install -e .
+      - name: Start fastapi :5107 + health probe
+        run: |
+          nohup uvicorn saas_identity_platform_fastapi.app:app --host 0.0.0.0 --port 5107 > /tmp/fastapi-serve.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5107/health; then
+              echo "fastapi :5107 healthy"; exit 0
+            fi
+            sleep 2
+          done
+          echo "fastapi :5107 探活超时"; tail -50 /tmp/fastapi-serve.log; exit 1
+      # CT 全量（本仓 vs nextjs 基准）——禁改 CT 断言迁就；真分歧=停下报告
+      - name: Contract baseline (self vs nextjs)
+        working-directory: ../saas-identity-platform-contract-test
+        run: npx --no -- vitest run
+        env:
+          CONTRACT_TARGETS: "nextjs,fastapi"
+
   # 部署链（saas X07=5107；镜像 saas-identity-platform-rails deploy job，tag push 触发）:
   #   docker build & push（latest + tag 双份）→ VPS deploy 脚本拉镜像 + 渲染 nginx vhost
   #   + 起容器 + /health 探活。fastapi.env 首启由 deploy 脚本从 SSH 透传 secrets 自举。
   deploy:
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, contract-baseline]
     if: startsWith(github.ref, 'refs/tags/')
     concurrency:
       group: deploy-${{ github.event.repository.name }}-${{ github.ref }}
