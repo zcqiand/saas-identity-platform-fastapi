@@ -71,6 +71,25 @@ PYTHONPATH=src uvicorn saas_identity_platform_fastapi.app:app --port 5107   # �
 | 35 | 多级缓存与失效策略 | `src/saas_identity_platform_fastapi/impl/role_menus_impl.py` + `src/saas_identity_platform_fastapi/apis/tenant_role_menus_api.py` + `src/saas_identity_platform_fastapi/apis/tenant_role_menus_api_base.py` + `src/saas_identity_platform_fastapi/models/role_menu_grant.py` + `src/saas_identity_platform_fastapi/impl/menus_impl.py` + `src/saas_identity_platform_fastapi/apis/client_menus_api.py` + `src/saas_identity_platform_fastapi/apis/client_menus_api_base.py` + `src/saas_identity_platform_fastapi/models/sys_menu.py` + `src/saas_identity_platform_fastapi/models/sys_menu_type.py` + `src/saas_identity_platform_fastapi/models/effective_menu_node.py` + `src/saas_identity_platform_fastapi/models/create_sys_menu_request.py` + `src/saas_identity_platform_fastapi/models/update_sys_menu_request.py` |
 | 37 | 高可用与故障演练 | `deploy/saas-identity-platform-fastapi.sh` |
 | 38 | 收官复盘与能力地图 | `README.md` + `PLAN.md` |
+
+### 书二《MCP 从入门到项目实践》（卷四—卷五）
+
+- 书稿定位：xr-know-027，第 24、25、26、27、28、29、30、32、34、35、36 章正文代码块挂本仓 `source=` 锚点
+- 配套版本：`v0.1.9-20261102`（registry 冻结 tag，代码以此为准）
+
+| 章 | 章题 | 对应源文件 |
+| :--- | :--- | :--- |
+| 24 | 项目导览：多租户身份平台 | `src/saas_identity_platform_fastapi/entities.py` + `src/saas_identity_platform_fastapi/app.py` |
+| 25 | 多租户上下文进入 MCP：租户隔离设计 | `src/saas_identity_platform_fastapi/impl/context.py` + `src/saas_identity_platform_fastapi/app.py` |
+| 26 | 身份工具集：用户/应用/令牌查询 | `src/saas_identity_platform_fastapi/entities.py` + `src/saas_identity_platform_fastapi/impl/members_impl.py` + `src/saas_identity_platform_fastapi/impl/applications_impl.py` + `src/saas_identity_platform_fastapi/impl/oauth_impl.py` + `src/saas_identity_platform_fastapi/impl/security.py` |
+| 27 | 变更类工具：审计与授权边界 | `src/saas_identity_platform_fastapi/impl/role_menus_impl.py` + `src/saas_identity_platform_fastapi/impl/security.py` |
+| 28 | 用 MCP 管运维：平台健康自检工具 | `src/saas_identity_platform_fastapi/app.py` |
+| 29 | Docker 部署与生产配置 | `Dockerfile` + `deploy/setup-vps.sh` |
+| 30 | 项目二收官：双项目对照 | — |
+| 32 | MCP 网关与多 server 组合 | — |
+| 34 | 从 REST 到 MCP 的迁移方法论 | `src/saas_identity_platform_fastapi/apis/admin_tenants_api.py` + `src/saas_identity_platform_fastapi/apis/auth_api.py` |
+| 35 | 上架与 AI 披露合规 | — |
+| 36 | 全书收官 | — |
 ## 快速链接
 
 - [CLAUDE.md](CLAUDE.md) — 开发约定与编码规范
