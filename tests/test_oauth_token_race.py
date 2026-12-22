@@ -34,6 +34,8 @@ def _authorize(client: TestClient, headers: dict[str, str]) -> httpx.Response:
             "clientId": CLIENT_ID,
             "redirectUri": REDIRECT,
             "responseType": "code",
+            # scope 必填（2026-12-08 契约回放 be397ae：authorizeCodeRequest scope min_length=1）
+            "scope": "lab.read lab.write",
             "state": "st-123",
         },
     )

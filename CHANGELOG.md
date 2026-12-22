@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- fix(test): `test_oauth_token_race` authorize payload 补 scope 必填字段（2026-12-22）。
+  2026-12-08 契约回放 be397ae 把生成面 `AuthorizeCodeRequest.scope` 收紧为
+  `min_length=1`，本测试 payload 未随波——缺 scope 吃 FastAPI 422
+  `{detail:[…]}`（family 错误信封无 `code` 键）→ 测试 KeyError 假相，门 L4 连红
+  （gate --all 2026-12-22、隔离复跑、重灌 saas_test 后复跑、单跑 -x 四跑在案，
+  红证据与跑序无关=确定性）。修法仅 tests/test_oauth_token_race.py `_authorize`
+  payload 加 `"scope": "lab.read lab.write"`（仓内正典值，test_auth_foundation.py:50）。
+  修后 race 文件 2/2 绿、全门 L0-L5 exit 0（81 passed）。
+  兄弟仓同步清单：无（payload 缺失为本测试独有；django/rails 等同形测试已在
+  2026-12-08 批随波带 scope）。
+
 - ci(contract-baseline): 双闸之二接线——本仓 vs nextjs 基准 CT 比对 job（2026-12-15
   人裁，REQ-2026-046；job 形状照 saas-identity-platform-laravel ci.yml
   contract-baseline job 正典镜像，run 49529641800 绿基座）。真 nextjs :5101 +
