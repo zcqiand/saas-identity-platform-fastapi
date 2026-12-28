@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "approved": false,
+  "base_sha": "3ad48a1ee018b494",
+  "summary": "M00.F02.I06 邀请链树行翻废弃——2026-12-08 人裁① invitations 链全家族退役的树面收口（2026-12-28 批 C 挂账扫描：本仓行 stale，代码/测试面全仓扫描零 invitations 残留；本仓无 I07 行，历史上未登记）",
+  "changes": [
+    {
+      "id": "M00.F02.I06",
+      "action": "废弃",
+      "name": "邀请成员",
+      "reason": "2026-12-08 人裁①：invitations 链全家族退役，替代=搜索选人直建 M00.F02.I02；tsp op 同批移除"
+    }
+  ],
+  "sync_files": [],
+  "applied_at": "2026-12-28T23:24:50+0800"
+}

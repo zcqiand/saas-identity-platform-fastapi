@@ -74,7 +74,7 @@ FastAPI 后端 —— saas 家族第 5 种后端（springboot / aspnetcore / rai
 | M00.F02.I03 | 成员详情 | 接口 | 前端+后端 | 查看成员完整信息（寻不到 member 行 → 404） | 已上线 |
 | M00.F02.I04 | 更新成员 | 接口 | 前端+后端 | 只改 email/mobile（PATCH，null 跳过；status 唯一通道是 /status 端点） | 已上线 |
 | M00.F02.I05 | 删除成员 | 接口 | 前端+后端 | 只断 membership 不删 sys_user（先 resolve，不存在 → 404） | 已上线 |
-| M00.F02.I06 | 邀请成员 | 接口 | 前端+后端 | 建 user（username=email、password=""、status=invited）+ member（status=active）；返回嵌套视图 | 已上线 |
+| M00.F02.I06 | ~~邀请成员~~ | 接口 | 前端+后端 | ~~建 user（username=email、password=""、status=invited）+ member（status=active）；返回嵌套视图~~ 已废弃（2026-12-08 人裁①：invitations 链全家族退役，替代=搜索选人直建 M00.F02.I02；tsp op 同批移除） | 已废弃 |
 | M00.F02.I08 | 状态切换 | 接口 | 前端+后端 | 双写 member.status 与 sys_user.status（四值字典） | 已上线 |
 
 > I07（接受邀请）镜像 springboot 保持「规划」——shared 契约无对应端点（ADR：邀请即建号生效）。

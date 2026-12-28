@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- chore(tree): **M00.F02.I06 树行翻废弃（2026-12-08 人裁① invitations 链全家族退役的树面收口，2026-12-28 批 C 挂账清偿；本仓无 I07 行）**——人批 tree-change 提案（废弃类人裁，令牌单笔 Edit 翻行），代码面零 invitations 残留（全仓扫描在案）。门 L5 exit 0（69 条引用完整）。兄弟仓同步：邀请链树面收口 12 仓满格收官（miniprogram/angular/react/flutter 先行批 + 本批 8 仓）。
 - fix(test): `test_oauth_token_race` authorize payload 补 scope 必填字段（2026-12-22）。
   2026-12-08 契约回放 be397ae 把生成面 `AuthorizeCodeRequest.scope` 收紧为
   `min_length=1`，本测试 payload 未随波——缺 scope 吃 FastAPI 422
